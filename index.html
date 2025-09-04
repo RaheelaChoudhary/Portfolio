@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OMR Scanner - EvalBee Clone</title>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a6bdf;
+            --secondary-color: #f8f9fa;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --dark-color: #343a40;
+            --light-color: #f8f9fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo img {
+            width: 40px;
+            height: 40px;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 20px;
+        }
+
+        nav ul li a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        nav ul li a:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+
+        .upload-section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        .upload-section h2 {
+            margin-bottom: 1rem;
+            color: var(--dark-color);
+        }
+
+        .drop-area {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 1rem;
+        }
+
+        .drop-area:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(74, 107, 223, 0.05);
+        }
+
+        .drop-area.active {
+            border-color: var(--primary-color);
+            background-color: rgba(74, 107, 223, 0.1);
+        }
+
+        .drop-area p {
+            margin-bottom: 1rem;
+            color: #666;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.7rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #3a5bcf;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: var(--dark-color);
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e9ecef;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+        }
+
+        .btn-success:hover {
+            background-color: #218838;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+
+        .preview-section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .preview-area {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            padding: 1rem;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .results-section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            margin-top: 2rem;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .results-table th {
+            background-color: var(--secondary-color);
+            font-weight: 500;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background-color: rgba(40, 167, 69, 0.2);
+            color: var(--success-color);
+        }
+
+        .badge-warning {
+            background-color: rgba(255, 193, 7, 0.2);
+            color: var(--warning-color);
+        }
+
+        .badge-danger {
+            background-color: rgba(220, 53, 69, 0.2);
+            color: var(--danger-color);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .stats-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .stats-card h3 {
+            margin-bottom: 1rem;
+            color: var(--dark-color);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #666;
+        }
+
+        .settings-section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .settings-section h3 {
+            margin-bottom: 1rem;
+            color: var(--dark-color);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: #666;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin-right: 0.5rem;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+        }
+
+        .progress-bar {
+            height: 6px;
+            width: 100%;
+            background-color: #eee;
+            border-radius: 3px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            font-size: 0.875rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal-header {
+            margin-bottom: 1.5rem;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--dark-color);
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .alert-success {
+            background-color: rgba(40, 167, 69, 0.2);
+            color: var(--success-color);
+            border-left: 4px solid var(--success-color);
+        }
+
+        .alert-danger {
+            background-color: rgba(220, 53, 69, 0.2);
+            color: var(--danger-color);
+            border-left: 4px solid var(--danger-color);
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                order: 1;
+            }
+
+            .upload-section {
+                order: 2;
+            }
+
+            .results-section {
+                order: 3;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/39c74a87-9eca-4349-bfa2-833efe4d2e56.png" alt="EvalBee logo">
+            <h1>OMR Scanner</h1>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#" id="dashboardBtn">Dashboard</a></li>
+                <li><a href="#" id="resultsBtn">Results</a></li>
+                <li><a href="#" id="sheetMakerBtn">Sheet Maker</a></li>
+                <li><a href="#" id="liveScanBtn">Live Scan</a></li>
+                <li><a href="#" id="settingsBtn">Settings</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="dashboard">
+            <div class="sidebar">
+                <div class="stats-card">
+                    <h3>Today's Scans</h3>
+                    <div class="stat-value">84</div>
+                    <div class="stat-label">+12% from yesterday</div>
+                </div>
+
+                <div class="stats-card">
+                    <h3>Accuracy Rate</h3>
+                    <div class="stat-value">98.7%</div>
+                    <div class="stat-label">+0.5% from last week</div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>Answer Key Editor</h3>
+                    <div class="form-group">
+                        <label>Exam Name</label>
+                        <input type="text" id="examName" class="form-control" placeholder="Midterm Exam 2024">
+                    </div>
+                    <div class="form-group">
+                        <label>Correct Answers (One per line, Format: Q#.Answer)</label>
+                        <textarea id="answerKey" class="form-control" placeholder="1.A\n2.B\n3.C\n4.D\n5.A" rows="10"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Negative Marking</label>
+                        <input type="number" id="negativeMarkValue" class="form-control" value="0.25" min="0" step="0.1">
+                    </div>
+                    <button class="btn btn-primary" id="saveAnswerKeyBtn">Save Answer Key</button>
+                    <h3>OMR Settings</h3>
+                    <div class="form-group">
+                        <label for="answer-count">Number of Questions</label>
+                        <select id="answer-count" class="form-control">
+                            <option value="20">20</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="answer-options">Answer Options</label>
+                        <select id="answer-options" class="form-control">
+                            <option value="4" selected>4 (A-D)</option>
+                            <option value="5">5 (A-E)</option>
+                        </select>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="negative-marking" checked>
+                        <label for="negative-marking">Negative Marking</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="multi-sheet" checked>
+                        <label for="multi-sheet">Multi-sheet Detection</label>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Question Paper</h3>
+                    <div class="form-group">
+                        <label>Exam Title</label>
+                        <input type="text" id="examTitle" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Questions (One per line)</label>
+                        <textarea id="questionsList" class="form-control" placeholder="1. Question 1?\n2. Question 2?..." rows="5"></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="savePaperBtn" onclick="saveQuestionPaper()">Save Paper</button>
+                </div>
+            </div>
+
+            <div class="upload-section">
+                <div id="scanTabs" style="margin-bottom: 1rem;">
+                    <button class="btn btn-secondary active" id="uploadTabBtn">Upload Sheets</button>
+                    <button class="btn btn-secondary" id="cameraTabBtn">Use Camera</button>
+                </div>
+                <h2>Upload OMR Sheets</h2>
+                <div class="drop-area" id="dropArea">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/05e5154d-77c3-4713-aa12-e73d7cd1dad9.png" alt="Document upload icon" width="100" height="100">
+                    <p>Drag & drop your OMR sheet images here</p>
+                    <p>or</p>
+                    <button class="btn" id="selectFilesBtn">Browse Files</button>
+                    <input type="file" id="fileInput" accept="image/*,.pdf" multiple style="display: none;">
+                </div>
+                <div id="progressContainer" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress" id="progressBar"></div>
+                    </div>
+                    <div id="progressText" style="text-align: center; margin-top: 0.5rem; font-size: 0.875rem;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <div class="results-header">
+                <h2>Recent Scans</h2>
+                <button class="btn btn-secondary">Export All</button>
+            </div>
+            <div class="alert alert-success">
+                Successfully processed 12 sheets in 5.3 seconds
+            </div>
+            <div class="preview-area">
+                <canvas id="sheetPreview" width="600" height="800" style="background-color: white; margin: 0 auto; display: block;"></canvas>
+                <div id="sheetInstructions" style="text-align: center; margin-top: 1rem;">
+                    <button class="btn" id="generateSheetBtn">Generate Sheet</button>
+                    <button class="btn btn-secondary" id="downloadSheetBtn">Download PDF</button>
+                </div>
+            </div>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Score</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>#1001</td>
+                        <td>John Doe</td>
+                        <td>45/50</td>
+                        <td>2 min ago</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                        <td><button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td>#1002</td>
+                        <td>Jane Smith</td>
+                        <td>38/50</td>
+                        <td>3 min ago</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                        <td><button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td>#1003</td>
+                        <td>Alex Johnson</td>
+                        <td>42/50</td>
+                        <td>5 min ago</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                        <td><button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td>#1004</td>
+                        <td>Sarah Williams</td>
+                        <td>31/50</td>
+                        <td>8 min ago</td>
+                        <td><span class="badge badge-warning">Needs Review</span></td>
+                        <td><button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td>#1005</td>
+                        <td>Michael Brown</td>
+                        <td>47/50</td>
+                        <td>12 min ago</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                        <td><button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">View Details</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>© 2023 OMR Scanner - EvalBee Clone. All rights reserved.</p>
+    </div>
+
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div class="modal-header">Scan Details</div>
+            <div class="preview-area" style="height: 300px;">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e9407c9d-d151-4026-8e0f-0a7cccb0eeee.png" alt="OMR sheet preview" class="preview-image">
+            </div>
+            <div class="form-group">
+                <label>Student ID</label>
+                <input type="text" class="form-control" value="1001" disabled>
+            </div>
+            <div class="form-group">
+                <label>Score</label>
+                <input type="text" class="form-control" value="45/50 (90%)" disabled>
+            </div>
+            <div class="form-group">
+                <label>Answers</label>
+                <textarea class="form-control" style="height: 100px;" disabled>1. A, 2. B, 3. C, 4. D, 5. A, 6. B, 7. C, 8. D, 9. A, 10. B, 11. C, 12. D, 13. A, 14. B, 15. C, 16. D, 17. A, 18. B, 19. C, 20. D, 21. A, 22. B, 23. C, 24. D, 25. A, 26. B, 27. C, 28. D, 29. A, 30. B, 31. C, 32. D, 33. A, 34. B, 35. C, 36. D, 37. A, 38. B, 39. C, 40. D, 41. A, 42. B, 43. C, 44. D, 45. A, 46. B, 47. C, 48. D, 49. A, 50. B</textarea>
+            </div>
+            <div class="form-group">
+                <label>Timestamp</label>
+                <input type="text" class="form-control" value="2023-05-15 11:42:23 UTC" disabled>
+            </div>
+            <button class="btn btn-primary" style="margin-top: 1rem;">Print Report</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectFilesBtn = document.getElementById('selectFilesBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const detailModal = document.getElementById('detailModal');
+        const modalClose = document.getElementById('modalClose');
+        const viewDetailsBtns = document.querySelectorAll('.results-table tbody button');
+
+        // Event Listeners
+        selectFilesBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFiles);
+        modalClose.addEventListener('click', closeModal);
+        
+        viewDetailsBtns.forEach(btn => {
+            btn.addEventListener('click', openModal);
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                initApp();
+            } catch (e) {
+                console.error("Initialization error:", e);
+                alert("Error initializing app. Please check console for details.");
+            }
+        });
+
+        // Drag and Drop Events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        dropArea.addEventListener('drop', handleDrop, false);
+
+        // Functions
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function highlight() {
+            dropArea.classList.add('active');
+        }
+
+        function unhighlight() {
+            dropArea.classList.remove('active');
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles({ target: { files } });
+        }
+
+        function handleFiles(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+            
+            console.log('Files selected:', files);
+            simulateProcessing(files).catch(err => {
+                console.error('Error processing files:', err);
+                alert('Error processing files. Please check console for details.');
+            });
+        }
+
+        // Parse OMR sheet and evaluate answers
+        function evaluateSheet(imageData) {
+            const answerKeyText = document.getElementById('answerKey').value;
+            const answerKey = {};
+            answerKeyText.split('\n').forEach(line => {
+                const match = line.match(/^(\d+)\.([A-E])$/);
+                if (match) {
+                    answerKey[parseInt(match[1])] = match[2];
+                }
+            });
+            
+            // In a real app, you would:
+            // 1. Process image to detect bubbles
+            // 2. Match against answer key
+            // For demo - random "answers" based on key
+            let score = 0;
+            const questions = Object.keys(answerKey).length;
+            const negativeMark = parseFloat(document.getElementById('negativeMarkValue').value);
+            let answers = "";
+            
+            for(let i=1; i<=questions; i++) {
+                const correctAns = answerKey[i];
+                const studentAns = ['A','B','C','D','E'][Math.floor(Math.random() * 5)];
+                answers += `${i}.${studentAns}${studentAns===correctAns ? '✓' : '✗'} `;
+                
+                if(studentAns === correctAns) {
+                    score++;
+                } else if(negativeMark > 0 && studentAns !== '') {
+                    score -= negativeMark;
+                }
+            }
+            
+            return {
+                score: Math.max(0, Math.round(score * 100)/100),
+                correct: Object.keys(answerKey).length,
+                answers: answers,
+                flagged: Math.random() < 0.2 // 20% chance for needs review
+            };
+        }
+
+        function processFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const result = evaluateSheet(e.target.result);
+                    const studentId = file.name.replace(/\.[^/.]+$/, ""); // Remove extension
+                    
+                    resolve({
+                        id: '#' + Math.floor(1000 + Math.random() * 9000),
+                        student: studentId,
+                        score: result.score,
+                        answers: result.answers,
+                        status: result.flagged ? 'Needs Review' : 'Completed',
+                        time: new Date().toLocaleTimeString()
+                    }); 
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async // Navigation functions
+        function setupNavigation() {
+            // Load navigation state from localStorage
+            const navLinks = ['dashboardBtn', 'resultsBtn', 'sheetMakerBtn', 'liveScanBtn', 'settingsBtn'];
+            const currentPage = window.location.pathname.split('/').pop();
+            
+            navLinks.forEach(linkId => {
+                const link = document.getElementById(linkId);
+                
+                // Set active state
+                if (currentPage === `${linkId.replace('Btn', '')}.html` || 
+                   (currentPage === '' && linkId === 'dashboardBtn')) {
+                    link.classList.add('active');
+                    link.style.fontWeight = 'bold';
+                }
+                
+                // Add click handler
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (linkId === 'dashboardBtn') {
+                        window.location.href = 'dashboard.html';
+                    } else if (linkId === 'resultsBtn') {
+                        window.location.href = 'results.html'; 
+                    } else {
+                        alert(`${linkId.replace('Btn', '')} page coming soon!`);
+                    }
+                });
+            });
+            
+            // Disabled state for unavailable pages initially
+            document.getElementById('generateSheetBtn').disabled = true;
+            document.getElementById('downloadSheetBtn').disabled = true;
+        }
+
+        // Save Answer Key
+        function saveAnswerKey(e) {
+            e.preventDefault();
+            const examName = document.getElementById('examName').value;
+            const answerKey = document.getElementById('answerKey').value;
+            const negativeMark = document.getElementById('negativeMarkValue').value;
+            
+            if (!answerKey) {
+                alert('Please enter answer key data first');
+                return;
+            }
+            
+            const answerKeyObj = {
+                examName: examName,
+                answers: answerKey.trim().split('\n'),
+                negativeMark: negativeMark,
+                timestamp: new Date().toISOString()
+            };
+            
+            localStorage.setItem('currentAnswerKey', JSON.stringify(answerKeyObj));
+            
+            // Update UI to show saved key
+            document.getElementById('answerKey').style.backgroundColor = '#f8fff0';
+            setTimeout(() => {
+                document.getElementById('answerKey').style.backgroundColor = '';
+            }, 2000);
+            
+            alert('Answer key saved successfully!');
+            
+            // Enable generate sheet button now that we have answers
+            document.getElementById('generateSheetBtn').disabled = false;
+        }
+
+        // Save Question Paper
+        function saveQuestionPaper(e) {
+            e.preventDefault();
+            const questions = document.getElementById('questionsList').value;
+            const title = document.getElementById('examTitle').value;
+            if (questions && title) {
+                localStorage.setItem('questionPaper', JSON.stringify({
+                    title: title,
+                    questions: questions
+                }));
+                alert('Question paper saved successfully!');
+            } else {
+                alert('Please enter both title and questions');
+            }
+        }
+
+        async function simulateProcessing(files) {
+            try {
+                const answerKey = document.getElementById('answerKey').value;
+                if (!answerKey) {
+                    alert('Please set the answer key first');
+                    return;
+                }
+                progressContainer.style.display = 'block';
+            progressBar.style.width = '0%';
+            progressText.textContent = 'Preparing files...';
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = `${progress}%`;
+                
+                if (progress < 25) {
+                    progressText.textContent = 'Uploading files...';
+                } else if (progress < 50) {
+                    progressText.textContent = 'Detecting OMR patterns...';
+                } else if (progress < 75) {
+                    progressText.textContent = 'Processing answers...';
+                } else if (progress < 95) {
+                    progressText.textContent = 'Generating results...';
+                } else {
+                    progressText.textContent = 'Finalizing...';
+                }
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    const filesArray = Array.from(files);
+                    const totalFiles = filesArray.length;
+                    
+                    for(let i = 0; i < totalFiles; i++) {
+                        progressBar.style.width = `${(i/totalFiles)*100}%`;
+                        progressText.textContent = `Processing ${i+1} of ${totalFiles}...`;
+                        
+                        const result = await processFile(filesArray[i]);
+                        updateResultsTable(result);
+                        await new Promise(resolve => setTimeout(resolve, 300));
+                    }
+                    
+                    progressBar.style.width = '100%';
+                    progressText.textContent = `Processed ${totalFiles} ${totalFiles === 1 ? 'file' : 'files'}`;
+                    showConfetti();
+                    
+                    setTimeout(() => {
+                        progressContainer.style.display = 'none';
+                    }, 3000);
+                }
+            }, 200);
+        }
+
+        function showConfetti() {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        }
+
+        // Initialize Webcam
+        function initWebcam() {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                alert('Webcam access not supported in this browser');
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => {
+                    const videoElement = document.createElement('video');
+                    videoElement.srcObject = stream;
+                    videoElement.play();
+                    
+                    // Add capture button
+                    const captureBtn = document.createElement('button');
+                    captureBtn.className = 'btn btn-success';
+                    captureBtn.textContent = 'Capture & Evaluate';
+                    captureBtn.style.marginTop = '20px';
+                    captureBtn.onclick = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = videoElement.videoWidth;
+                        canvas.height = videoElement.videoHeight;
+                        canvas.getContext('2d').drawImage(videoElement, 0, 0);
+                        const result = evaluateSheet(canvas.toDataURL());
+                        updateResultsTable({
+                            id: '#' + Math.floor(1000 + Math.random() * 9000),
+                            student: 'Live Capture',
+                            score: result.score,
+                            status: result.flagged ? 'Needs Review' : 'Completed'
+                        });
+                    };
+                    
+                    const container = document.getElementById('dropArea');
+                    container.innerHTML = '';
+                    container.appendChild(videoElement);
+                    container.appendChild(captureBtn);
+                })
+                .catch(err => {
+                    console.error("Error accessing camera:", err);
+                });
+        }
+
+        // Generate OMR Sheet
+        function generateOMRSheet(e) {
+            e.preventDefault();
+            const savedKey = localStorage.getItem('currentAnswerKey');
+            if (!savedKey) {
+                alert('Please save answer key first');
+                return;
+            }
+            
+            const answerKey = JSON.parse(savedKey);
+            const canvas = document.getElementById('sheetPreview');
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw header with exam name
+            ctx.fillStyle = '#4a6bdf';
+            ctx.fillRect(0, 0, canvas.width, 60);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(answerKey.examName, canvas.width/2, 40);
+            
+            // Draw barcode/marker area
+            ctx.fillStyle = 'black';
+            ctx.fillRect(50, 80, canvas.width - 100, 40);
+            
+            // Draw bubbles grid with correct number of questions
+            const bubbleSize = 10;
+            const columns = 5;
+            const rows = Math.ceil(answerKey.answers.length / columns);
+            const margin = 50;
+            
+            ctx.fillStyle = 'black';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'left';
+            
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < columns; j++) {
+                    const qNum = (i * columns) + j + 1;
+                    if (qNum > answerKey.answers.length) break;
+                    
+                    const x = margin + (j * 100);
+                    const y = 150 + (i * 20);
+                    
+                    // Question number
+                    ctx.fillText(qNum + '.', x - 20, y + 5);
+                    
+                    // Bubble circles
+                    const answerLetters = ['A','B','C','D','E'];
+                    for (let k = 0; k < answerLetters.length; k++) {
+                        if (k >= 4 && document.getElementById('answer-options').value == 4) break;
+                        
+                        ctx.beginPath();
+                        ctx.arc(x + (k * 15), y, bubbleSize/2, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            // Enable download button
+            document.getElementById('downloadSheetBtn').disabled = false;
+            
+            alert('OMR sheet generated successfully!');
+        }
+
+        function initApp() {
+            setupNavigation();
+            document.getElementById('generateSheetBtn').addEventListener('click', generateOMRSheet);
+            document.getElementById('cameraTabBtn').addEventListener('click', initWebcam);
+            document.getElementById('saveAnswerKeyBtn').addEventListener('click', saveAnswerKey);
+            document.getElementById('savePaperBtn').addEventListener('click', () => {
+                const title = document.getElementById('examTitle').value;
+                const questions = document.getElementById('questionsList').value;
+                if(title && questions) {
+                    alert('Question paper saved successfully!');
+                } else {
+                    alert('Please fill in both title and questions');
+                }
+            });
+        });
+
+        function openModal() {
+            detailModal.style.display = 'flex';
+        }
+
+        function updateResultsTable(result) {
+            const tbody = document.querySelector('.results-table tbody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${result.id}</td>
+                <td>${result.student}</td>
+                <td>${result.score}/50</td>
+                <td>${result.time}</td>
+                <td><span class="badge ${result.status === 'Completed' ? 'badge-success' : 'badge-warning'}">${result.status}</span></td>
+                <td><button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">View Details</button></td>
+            `;
+            tbody.insertBefore(row, tbody.firstChild);
+        }
+
+        function closeModal() {
+            detailModal.style.display = 'none';
+        }
+
+        // Close modal when clicking outside of it
+        window.addEventListener('click', (e) => {
+            if (e.target === detailModal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
